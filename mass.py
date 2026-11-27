@@ -58,13 +58,16 @@ EXIT_MAP = {
 }
 
 
-def normalise(line: str) -> str | None:
+def normalise(line: str, suffix: str = "") -> str | None:
     line = line.strip()
     if not line or line.startswith("#"):
         return None
     if "://" not in line:
         line = "http://" + line
-    return line.rstrip("/")
+    line = line.rstrip("/")
+    if suffix:
+        line += "/" + suffix.strip("/")
+    return line
 
 
 def scan(url: str, a: argparse.Namespace) -> dict:
@@ -86,10 +89,9 @@ def scan(url: str, a: argparse.Namespace) -> dict:
         json=False,
     )
 
-    old_console = h2s.console
-    h2s.console = quiet
     try:
         t = h2s.Target(url, a.os)
+        t.timeout = (a.timeout, 90)
         if t.get_soft("/") is None:
             res["verdict"], res["note"] = "UNREACHABLE", "no answer"
             return res
@@ -111,7 +113,7 @@ def scan(url: str, a: argparse.Namespace) -> dict:
         except Exception as exc:  # noqa: BLE001
             res["verdict"], res["note"] = "ERROR", type(exc).__name__
     finally:
-        h2s.console = old_console
+        pass
     return res
 
 
@@ -135,20 +137,42 @@ def main(argv=None) -> int:
     p.add_argument("--os", choices=("unix", "win"), default="unix")
     p.add_argument("-s", "--sleep", type=int, default=3, help="injection proof window")
     p.add_argument("-p", "--prefix", default="4h2s_", help="shell name prefix")
+    p.add_argument("-S", "--suffix", default="", help="path appended to every host, e.g. /cacti")
+    p.add_argument("--timeout", type=int, default=8, help="connect timeout per target")
     p.add_argument("-o", "--out", help="file to append hits to")
     p.add_argument("--only-vuln", action="store_true", help="print hits only")
     a = p.parse_args(argv)
 
+    if a.list == "-":
+        text = sys.stdin.read()
+    else:
+        src = Path(a.list)
+        if not src.exists():
+            console.print(f"[bad]list not found:[/] [mono]{src.resolve()}[/]")
+            near = [f.name for f in src.parent.glob("*.txt") if f.is_file()]
+            console.print(f"[dim]cwd: {Path.cwd()}[/]")
+            if near:
+                console.print(f"[dim]text files here: {', '.join(sorted(near)[:8])}[/]")
+            console.print("[dim]one url per line, '#' for comments, '-' reads stdin[/]")
+            return 2
+        try:
+            text = src.read_text(encoding="utf-8", errors="replace")
+        except OSError as exc:
+            console.print(f"[bad]cannot read {src}:[/] {exc.strerror}")
+            return 2
+
     urls = []
-    for line in Path(a.list).read_text(encoding="utf-8", errors="replace").splitlines():
-        n = normalise(line)
+    for line in text.splitlines():
+        n = normalise(line, a.suffix)
         if n and n not in urls:
             urls.append(n)
     if not urls:
-        console.print("[bad]list is empty[/]")
+        console.print("[bad]no urls in the list[/]")
+        console.print("[dim]one url per line, '#' for comments, '-' reads stdin[/]")
         return 2
 
     console.print(f"[brand]4http2shell[/] mass · {len(urls)} targets · {a.threads} threads\n")
+    h2s.console = quiet  # module chatter goes to a sink, one line per target stays
 
     hits: list[dict] = []
     counts: dict[str, int] = {}
