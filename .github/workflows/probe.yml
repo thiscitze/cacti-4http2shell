@@ -32,6 +32,6 @@ jobs:
             t="$(echo "$t" | xargs)"
             [ -z "$t" ] && continue
             echo "=================== $t"
-            timeout 120 python -X utf8 4http2shell.py -u "$t" $EXTRA 2>&1 | tail -n 25
+            timeout 120 python -X utf8 4http2shell.py -u "$t" $EXTRA 2>&1 | tail -n 60
             echo "---- exit ${PIPESTATUS[0]}"
           done
