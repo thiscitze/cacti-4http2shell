@@ -1,0 +1,30 @@
+name: shodan
+
+on:
+  workflow_dispatch:
+    inputs:
+      query:
+        description: "shodan query"
+        default: 'http.html:"Graph Preview Filters"'
+        required: true
+
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: search and probe
+        env:
+          Q: ${{ inputs.query }}
+        run: |
+          set +e
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'
+          for page in 1 2; do
+            html=$(curl -s -A "$UA" --max-time 40 \
+              "https://www.shodan.io/search?query=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1]))" "$Q")&page=$page")
+            echo "### page $page  ($(echo "$html" | wc -c) bytes)"
+            echo "$html" | grep -oE 'class="hostnames text-secondary">[^<]+' \
+              | sed 's/.*>//' | sort -u | head -n 20
+            echo "$html" | grep -oE 'content="[0-9]+ results found"' | head -n 1
+          done
