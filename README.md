@@ -43,8 +43,11 @@ pip install -r requirements.txt
 ## Usage
 
 ```bash
+python 4http2shell.py                     # no arguments -> guided setup
+python 4http2shell.py -h                  # preconditions, options, examples
+
 python 4http2shell.py -u https://target/cacti
-python -X utf8 4http2shell.py -u https://target/cacti -W /var/www/html/cacti -P /usr/bin/php8.2
+python 4http2shell.py -u https://target/cacti -W /var/www/html/cacti -P /usr/bin/php8.2
 python 4http2shell.py -u http://10.0.0.5/cacti --os win -W C:/xampp/htdocs/cacti -i
 python 4http2shell.py -u https://target/cacti -A          # injection proof only
 ```
