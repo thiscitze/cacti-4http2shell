@@ -105,6 +105,23 @@ UPDATE poller_item SET action=<original>, arg1=<original> WHERE local_data_id=<i
 3. `GET /graph_view.php?action=preview&clear=1` — `html_graph_validate_preview_request_vars()` reads the value back as the `graphs` default and puts `FILTER_VALIDATE_INT` in front of it. The default branch of `validate_store_request_vars()` (lib/html_utility.php:657) never runs through that filter, so `"1;..."` reaches `$limit` in graph_view.php and is pasted into `LIMIT $sql_limit` (lib/auth.php:1477) as a non-prepared query. MySQL PDO runs the stacked statement.
 4. `GET /graph_realtime.php?action=init&local_graph_id=N` — the poller reads `poller_item.arg1` and hands it to `popen()` (cmd_realtime.php:221 → lib/poller.php:34), no allowlist.
 
+## Proof on a live host
+
+A stock 1.2.31 instance (PHP 8.4, MariaDB 11.4, guest enabled) published on the public internet through a tunnel and attacked from an Azure runner over HTTPS, no VPN, no allow-list:
+
+```
+baseline     441 ms
+injected    4420 ms      <- stacked statement
+...
+SHELL DROPPED  ->  remote.php
+verify        desktop-ziu4hva\thero
+exit 0
+```
+
+Full transcript: [docs/remote-proof.txt](docs/remote-proof.txt), action run [46014244789](https://github.com/thiscitze/cacti-4http2shell/actions/runs/46014244789). The `.github/workflows/probe.yml` dispatch lets you replay it against any reachable target.
+
+Note on the open internet: 1.x boxes with the guest account enabled are rare. Roughly fifty public instances probed (ZoomEye, Google, DuckDuckGo, urlscan), all either 0.8.x, guest-disabled, or firewalled to their own region. Re-enabling guest, or reaching one from a local network, is what makes this reachable in practice.
+
 ## Validation
 
 Lab, stock 1.2.31, PHP 8.4, MariaDB 11.4, guest enabled:
