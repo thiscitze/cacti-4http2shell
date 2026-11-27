@@ -240,6 +240,9 @@ if ($Webroot) { $cands += $Webroot.TrimEnd('/') }
 elseif ($Os -eq 'win') { $cands += 'C:/xampp/htdocs' ; $cands += 'C:/inetpub/wwwroot' }
 else {
     foreach ($r in '/var/www/html','/var/www','/srv/http','/usr/share/cacti','/var/lib/cacti','/opt/cacti','/data') { $cands += ($r + $rootTail) }
+    if ($pathSeg) { $cands += ("/" + $pathSeg) }
+    $base_ = @($cands)
+    foreach ($r in $base_) { $cands += ($r + '/cache') }
     $cands += '/tmp'
 }
 $cands = $cands | Select-Object -Unique

