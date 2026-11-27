@@ -127,7 +127,7 @@ Transcript: [docs/real-target.txt](docs/real-target.txt).
 Two things learned on it, both folded back into the tool:
 
 - The webroot was `/cacti`, i.e. the URL path *is* the filesystem path, and only `cache/` was writable. `cache/` is also the only web-reachable writable directory on a stock install, so it is now tried early.
-- On a slow poller the automatic sweep can race the drop; `-W` plus the realtime step makes it deterministic.
+- The poller stalls while the box is being hit: verification now fires once and then waits in 10s silences.
 - Cacti caches `read_config_option()` per web session, so `path_php_binary` / `realtime_cache_path` written over SQL stay invisible until the session is dropped. The tool now restarts the guest session after the environment step; without it the realtime call returns in ~800 ms and the file never lands.
 
 And one correction to the advisory: it is reported against 1.2.31, but this host is **1.2.22** and the chain works unmodified. The vulnerable code is much older than the current release.
